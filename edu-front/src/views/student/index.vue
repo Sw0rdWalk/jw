@@ -7,11 +7,17 @@
     </div>
 
     <div class="search-bar">
-      <el-input v-model="query.keyword" placeholder="学号/姓名" style="width: 180px" clearable />
-      <el-select v-model="query.classId" placeholder="选择班级" clearable style="width: 180px">
+      <el-input v-model="query.keyword" placeholder="学号/姓名" style="width: 150px" clearable />
+      <el-select v-model="query.collegeId" placeholder="选择学院" clearable style="width: 150px" @change="onCollegeChange">
+        <el-option v-for="c in collegeList" :key="c.collegeId" :label="c.collegeName" :value="c.collegeId" />
+      </el-select>
+      <el-select v-model="query.courseId" placeholder="选择课程" clearable style="width: 150px">
+        <el-option v-for="c in courseList" :key="c.courseId" :label="c.courseName" :value="c.courseId" />
+      </el-select>
+      <el-select v-model="query.classId" placeholder="选择班级" clearable style="width: 150px">
         <el-option v-for="c in classList" :key="c.classId" :label="c.className" :value="c.classId" />
       </el-select>
-      <el-select v-model="query.status" placeholder="状态" clearable style="width: 120px">
+      <el-select v-model="query.status" placeholder="状态" clearable style="width: 100px">
         <el-option label="在读" :value="1" />
         <el-option label="休学" :value="2" />
         <el-option label="退学" :value="3" />
@@ -23,26 +29,36 @@
     </div>
 
     <el-table :data="tableData" v-loading="loading" stripe border style="width: 100%">
-      <el-table-column prop="stuId" label="学号" width="130" sortable />
-      <el-table-column prop="stuName" label="姓名" width="100" />
-      <el-table-column prop="gender" label="性别" width="70" align="center">
+      <el-table-column prop="stuId" label="学号" width="120" sortable fixed="left" />
+      <el-table-column prop="stuName" label="姓名" width="100" fixed="left" />
+      <el-table-column prop="gender" label="性别" width="60" align="center">
         <template #default="{ row }">
           <el-tag :type="row.gender === 'M' ? '' : 'danger'" size="small">
             {{ row.gender === 'M' ? '男' : '女' }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="className" label="班级" width="150" />
-      <el-table-column prop="phone" label="电话" width="130" />
-      <el-table-column prop="email" label="邮箱" min-width="180" show-overflow-tooltip />
-      <el-table-column prop="status" label="状态" width="90" align="center">
+      <el-table-column prop="className" label="班级" width="130" />
+      <el-table-column label="已修课程" min-width="200">
         <template #default="{ row }">
-          <el-tag :type="statusMap[row.status]?.type" effect="light">
+          <div style="display: flex; flex-wrap: wrap; gap: 4px">
+            <el-tag v-for="course in row.courseNames" :key="course" size="small" effect="plain">
+              {{ course }}
+            </el-tag>
+            <span v-if="!row.courseNames || row.courseNames.length === 0" style="color: #909399; font-size: 12px">暂无</span>
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column prop="phone" label="电话" width="120" />
+      <el-table-column prop="email" label="邮箱" width="150" show-overflow-tooltip />
+      <el-table-column prop="status" label="状态" width="80" align="center">
+        <template #default="{ row }">
+          <el-tag :type="statusMap[row.status]?.type" effect="light" size="small">
             {{ statusMap[row.status]?.label }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="160" fixed="right">
+      <el-table-column label="操作" width="120" fixed="right">
         <template #default="{ row }">
           <el-button type="primary" link @click="handleEdit(row)">编辑</el-button>
           <el-button type="danger" link @click="handleDelete(row)">删除</el-button>
@@ -55,7 +71,7 @@
         v-model:current-page="query.page" 
         v-model:page-size="query.size" 
         :total="total"
-        :page-sizes="[10, 20, 50]" 
+        :page-sizes="[10, 20, 50, 100]" 
         layout="total, sizes, prev, pager, next, jumper"
         @size-change="loadData" 
         @current-change="loadData" 
@@ -125,6 +141,15 @@
             </el-form-item>
           </el-col>
         </el-row>
+        <el-row :gutter="20">
+          <el-col :span="24">
+            <el-form-item label="已修课程" prop="courseIds">
+              <el-select v-model="form.courseIds" multiple placeholder="请选择课程" style="width: 100%">
+                <el-option v-for="c in courseList" :key="c.courseId" :label="c.courseName" :value="c.courseId" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
 
         <el-form-item label="家庭住址" prop="address">
           <el-input v-model="form.address" type="textarea" placeholder="详细地址" />
@@ -142,6 +167,8 @@
 import { ref, reactive, onMounted, computed } from 'vue'
 import { getStudentPage, addStudent, updateStudent, deleteStudent } from '@/api/student'
 import { getClassList } from '@/api/class'
+import { getCourseList } from '@/api/course'
+import { getCollegeList } from '@/api/college'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh, Plus, InfoFilled } from '@element-plus/icons-vue'
 
@@ -153,6 +180,8 @@ const dialogVisible = ref(false)
 const isEdit = ref(false)
 const formRef = ref()
 const classList = ref([])
+const courseList = ref([])
+const collegeList = ref([])
 
 // 状态映射
 const statusMap = {
@@ -166,12 +195,13 @@ const statusMap = {
 const currentRole = computed(() => localStorage.getItem('role'))
 
 // 查询对象
-const query = reactive({ page: 1, size: 10, keyword: '', classId: '', status: '' })
+const query = reactive({ page: 1, size: 10, keyword: '', classId: '', courseId: '', collegeId: '', status: '' })
 
 // 表单对象
 const form = reactive({
   stuId: '', stuName: '', gender: 'M', classId: '', 
-  phone: '', email: '', idCard: '', address: '', status: 1
+  phone: '', email: '', idCard: '', address: '', status: 1,
+  courseIds: []
 })
 
 // 表单校验
@@ -182,14 +212,40 @@ const rules = {
   email: [{ type: 'email', message: '请输入正确的邮箱格式', trigger: 'blur' }]
 }
 
-// 加载基础数据（班级列表）
-const loadClasses = async () => {
+// 加载学院列表
+const loadColleges = async () => {
   try {
-    const res = await getClassList()
+    const res = await getCollegeList()
+    collegeList.value = res.data || []
+  } catch (e) {
+    console.error("加载学院失败", e)
+  }
+}
+
+// 加载课程列表
+const loadCourses = async () => {
+  try {
+    const res = await getCourseList()
+    courseList.value = res.data || []
+  } catch (e) {
+    console.error("加载课程失败", e)
+  }
+}
+
+// 加载班级列表
+const loadClasses = async (majorId) => {
+  try {
+    const res = await getClassList(majorId)
     classList.value = res.data || []
   } catch (e) {
     console.error("加载班级失败", e)
   }
+}
+
+// 学院变更
+const onCollegeChange = (val) => {
+  query.classId = ''
+  classList.value = []
 }
 
 // 加载学生列表
@@ -214,6 +270,8 @@ const handleSearch = () => {
 const resetQuery = () => {
   query.keyword = ''
   query.classId = ''
+  query.courseId = ''
+  query.collegeId = ''
   query.status = ''
   query.page = 1
   loadData()
@@ -225,7 +283,8 @@ const handleAdd = () => {
   // 重置表单数据
   Object.assign(form, { 
     stuId: '', stuName: '', gender: 'M', classId: '', 
-    phone: '', email: '', idCard: '', address: '', status: 1 
+    phone: '', email: '', idCard: '', address: '', status: 1,
+    courseIds: []
   })
   dialogVisible.value = true
 }
@@ -233,7 +292,10 @@ const handleAdd = () => {
 // 编辑
 const handleEdit = (row) => {
   isEdit.value = true
-  Object.assign(form, row)
+  // 确保 courseIds 存在且为数组
+  const data = { ...row }
+  data.courseIds = row.courseIds || []
+  Object.assign(form, data)
   dialogVisible.value = true
 }
 
@@ -272,30 +334,34 @@ const handleDelete = (row) => {
 }
 
 onMounted(() => {
-  loadClasses()
+  loadColleges()
+  loadCourses()
+  loadClasses() // 初始加载所有班级以便新增学生时选择
   loadData()
 })
 </script>
 
 <style scoped>
-.page-container {
-  background: #fff;
-  padding: 20px;
-  border-radius: 8px;
-  min-height: calc(100vh - 140px);
-}
+/* Inheriting global page-container from index.scss */
+
+/* Removing local overrides to allow glass effect to shine through */
 .search-bar {
-  margin-bottom: 20px;
+  /* margin-bottom and display already handled globally, 
+     but extra specific flex rules are fine to keep if logic differs slightly */
+  margin-bottom: 24px;
   display: flex;
   gap: 12px;
   flex-wrap: wrap;
 }
+
 .pagination-container {
-  margin-top: 20px;
+  margin-top: 24px;
   display: flex;
   justify-content: flex-end;
 }
+
 :deep(.el-table__header) {
-  background-color: #f5f7fa;
+  /* background-color: #f5f7fa; Remove solid bg */
+  font-weight: 600;
 }
 </style>

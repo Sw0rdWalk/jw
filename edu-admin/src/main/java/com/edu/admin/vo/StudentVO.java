@@ -39,5 +39,9 @@ public class StudentVO {
 
     private Integer status;
 
+    private java.util.List<String> courseNames;
+
+    private java.util.List<String> courseIds;
+
     private LocalDateTime createTime;
 }

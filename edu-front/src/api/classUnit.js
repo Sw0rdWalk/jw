@@ -26,3 +26,7 @@ export function deleteClassUnit(id) {
 export function getClassUnitById(id) {
     return request({ url: `/class-unit/${id}`, method: 'get' })
 }
+
+export function getClassUnitList(params) {
+    return request({ url: '/class-unit/list', method: 'get', params })
+}

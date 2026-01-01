@@ -35,7 +35,7 @@ public class Teacher {
 
     private String office;
 
-    private String researchArea;
+    private String teachCourse;
 
     private LocalDateTime createTime;
 

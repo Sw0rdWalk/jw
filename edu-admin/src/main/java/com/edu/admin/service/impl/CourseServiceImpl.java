@@ -25,7 +25,7 @@ public class CourseServiceImpl implements CourseService {
     private final CollegeMapper collegeMapper;
 
     @Override
-    public IPage<CourseVO> getPage(int page, int size, String name, String type, String collegeId) {
+    public IPage<CourseVO> getPage(int page, int size, String name, String type, String collegeId, String teacherId) {
         Page<Course> pageObj = new Page<>(page, size);
         LambdaQueryWrapper<Course> wrapper = new LambdaQueryWrapper<>();
         // name参数此刻实际承载了keyword，可能是名称也可能是ID
@@ -35,6 +35,12 @@ public class CourseServiceImpl implements CourseService {
         }
         wrapper.eq(StringUtils.hasText(type), Course::getCourseType, type);
         wrapper.eq(StringUtils.hasText(collegeId), Course::getCollegeId, collegeId);
+
+        // 如果传入了 teacherId，则只查询该教师关联的课程
+        if (StringUtils.hasText(teacherId)) {
+            // 使用 inSql 替代 Java 列表查询，回复到之前的逻辑
+            wrapper.inSql(Course::getCourseId, "SELECT course_id FROM teacher_course WHERE teacher_id = '" + teacherId + "'");
+        }
 
         IPage<Course> result = courseMapper.selectPage(pageObj, wrapper);
 

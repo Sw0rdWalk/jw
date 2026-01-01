@@ -102,7 +102,7 @@
             <el-option v-for="s in studentList" :key="s.stuId" :label="`${s.stuName} (${s.stuId})`" :value="s.stuId" />
           </el-select>
         </el-form-item>
-        <el-form-item label="教学班级" prop="unitId">
+        <el-form-item label="课程班级" prop="unitId">
           <el-select v-model="form.unitId" placeholder="请选择课程班级" style="width: 100%">
             <el-option v-for="u in unitList" :key="u.unitId" :label="`${u.courseName} - ${u.teacherName}`" :value="u.unitId" />
           </el-select>
@@ -147,7 +147,7 @@ const form = reactive({ stuId: '', unitId: '' })
 
 const rules = {
   stuId: [{ required: true, message: '请选择学生', trigger: 'change' }],
-  unitId: [{ required: true, message: '请选择教学班', trigger: 'change' }]
+  unitId: [{ required: true, message: '请选择班级', trigger: 'change' }]
 }
 
 // 加载主体数据

@@ -50,6 +50,15 @@
           <el-menu-item index="/selection">选课管理</el-menu-item>
           <el-menu-item index="/score">成绩管理</el-menu-item>
         </el-sub-menu>
+
+        <el-sub-menu index="exam">
+          <template #title>
+            <el-icon><Calendar /></el-icon>
+            <span>考务管理</span>
+          </template>
+          <el-menu-item index="/exam-admin" v-if="isAdmin">考试计划</el-menu-item>
+          <el-menu-item index="/exam-schedule" v-if="!isAdmin">我的考程</el-menu-item>
+        </el-sub-menu>
       </el-menu>
     </el-aside>
 
@@ -130,26 +139,61 @@ const handleCommand = (command) => {
 </script>
 
 <style lang="scss" scoped>
-.layout-container { height: 100vh; width: 100vw; }
+.layout-container { 
+  height: 100vh; 
+  width: 100vw; 
+  /* Removing gradient background */
+}
+
 .aside {
-  background-color: #304156;
+  background-color: #304156; /* Revert to original solid color */
   transition: width 0.3s;
+  z-index: 1;
+  /* box-shadow: 2px 0 10px rgba(0,0,0,0.1); */
+  
+  /* Hide scrollbar but allow scrolling */
+  overflow-y: auto;
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE/Edge */
+  
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  
   .logo {
     height: 60px; display: flex; align-items: center; justify-content: center;
-    gap: 10px; background-color: #2b2f3a;
+    gap: 10px; background-color: #2b2f3a; /* Revert to original */
+    /* Ensure logo stays at top if we scroll menu? 
+       Actually if .aside scrolls, logo scrolls too. 
+       Usually logo is fixed or menu is wrapped in explicit scroll container.
+       For now, user just asked for sidebar to scroll without scrollbar. */
     .title { color: #fff; font-size: 16px; font-weight: bold; }
   }
-  .el-menu { border-right: none; }
+  .el-menu { 
+    border-right: none; 
+  }
 }
+
 .header {
-  background: #fff; height: 60px; display: flex; align-items: center;
-  justify-content: space-between; padding: 0 20px; border-bottom: 1px solid #dcdfe6;
+  background: #fff; /* Revert to solid white */
+  height: 60px; display: flex; align-items: center;
+  justify-content: space-between; padding: 0 20px; 
+  border-bottom: 1px solid #dcdfe6;
+  z-index: 1;
+  
   .header-left { display: flex; align-items: center; gap: 20px;
-    .collapse-btn { font-size: 20px; cursor: pointer; }
+    .collapse-btn { font-size: 20px; cursor: pointer; color: #555; }
   }
   .header-right { display: flex; align-items: center;
     .user-info { display: flex; align-items: center; gap: 8px; cursor: pointer; }
   }
 }
-.main { background-color: #f0f2f5; padding: 20px; overflow-y: auto; }
+
+.main { 
+  background-color: #f0f2f5; /* Revert to original background color */
+  padding: 20px; 
+  overflow-y: auto; 
+  z-index: 1;
+  position: relative;
+}
 </style>

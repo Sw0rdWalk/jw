@@ -40,5 +40,17 @@ public class SecurityUtil {
         LoginUser user = getCurrentUser();
         return user != null ? user.getRole() : null;
     }
+    /**
+     * 判断是否为教师
+     */
+    public static boolean isTeacher() {
+        String role = getCurrentUserRole();
+        return "TEACHER".equals(role);
+    }
+
+    public static boolean isAdmin() {
+        String role = getCurrentUserRole();
+        return "ADMIN".equals(role);
+    }
 }
 

@@ -99,8 +99,8 @@
             </el-form-item>
           </el-col>
         </el-row>
-        <el-form-item label="研究方向">
-          <el-input v-model="form.researchArea" type="textarea" :rows="2" placeholder="请输入研究方向" />
+        <el-form-item label="教授课程">
+          <el-input v-model="form.teachCourse" type="textarea" :rows="2" placeholder="请输入教授课程" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -127,7 +127,7 @@ const collegeList = ref([])
 
 const query = reactive({ page: 1, size: 10, keyword: '', collegeId: '' })
 const form = reactive({
-  teacherId: '', teacherName: '', gender: 'M', collegeId: '', title: '', education: '', phone: '', email: '', researchArea: ''
+  teacherId: '', teacherName: '', gender: 'M', collegeId: '', title: '', education: '', phone: '', email: '', teachCourse: ''
 })
 const rules = {
   teacherId: [{ required: true, message: '请输入工号', trigger: 'blur' }],
@@ -158,7 +158,7 @@ const resetQuery = () => {
 
 const handleAdd = () => {
   isEdit.value = false
-  Object.assign(form, { teacherId: '', teacherName: '', gender: 'M', collegeId: '', title: '', education: '', phone: '', email: '', researchArea: '' })
+  Object.assign(form, { teacherId: '', teacherName: '', gender: 'M', collegeId: '', title: '', education: '', phone: '', email: '', teachCourse: '' })
   dialogVisible.value = true
 }
 

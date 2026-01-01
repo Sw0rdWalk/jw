@@ -30,6 +30,11 @@ public class ClassroomController {
         return Result.success(classroomService.getPage(page, size, buildingParam, typeParam));
     }
 
+    @GetMapping("/list")
+    public Result<java.util.List<ClassroomVO>> getList() {
+        return Result.success(classroomService.getList());
+    }
+
     @GetMapping("/{id}")
     public Result<ClassroomVO> getById(@PathVariable String id) {
         return Result.success(classroomService.getById(id));

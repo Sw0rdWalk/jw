@@ -71,13 +71,34 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
+import { getDashboardStats } from '@/api/statistics'
 
 const router = useRouter()
 const userStore = useUserStore()
 const role = computed(() => userStore.userInfo?.role)
+
+// --- 统计数据 ---
+const statsData = ref({})
+const loading = ref(false)
+
+const loadStats = async () => {
+  loading.value = true
+  try {
+    const res = await getDashboardStats()
+    statsData.value = res.data || {}
+  } catch (e) {
+    console.error('加载统计数据失败', e)
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(() => {
+  loadStats()
+})
 
 // --- 时间逻辑处理 ---
 const today = new Date()
@@ -110,34 +131,29 @@ const progressPercentage = computed(() => {
 
 const semesterName = computed(() => `${startYear}-${startYear + 1} 第一学期`)
 
-// --- 模拟数据 (生产环境应从 API 获取) ---
-const mockData = {
-  courseCount: 8,
-  averageGpa: 3.85
-}
-
 // --- 统计卡片过滤 ---
 const filteredStats = computed(() => {
+  const data = statsData.value
   if (role.value === 'STUDENT') {
     return [
-      { label: '已选课程', value: `${mockData.courseCount} 门`, icon: 'Reading', bg: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)' },
-      { label: '当前学分', value: (mockData.courseCount * 2.5).toFixed(1), icon: 'Ticket', bg: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' },
-      { label: '平均绩点', value: mockData.averageGpa, icon: 'TrendCharts', bg: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)' },
-      { label: '待考科目', value: Math.floor(mockData.courseCount * 0.4) + ' 门', icon: 'Bell', bg: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' }
+      { label: '已选课程', value: `${data.courseCount || 0} 门`, icon: 'Reading', bg: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)' },
+      { label: '当前学分', value: data.totalCredits || 0, icon: 'Ticket', bg: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' },
+      { label: '平均绩点', value: data.averageGpa || 0, icon: 'TrendCharts', bg: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)' },
+      { label: '待考科目', value: `${data.pendingExams || 0} 门`, icon: 'Bell', bg: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' }
     ]
   } else if (role.value === 'TEACHER') {
     return [
-      { label: '授课班级', value: '3 个', icon: 'Grid', bg: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' },
-      { label: '授课学生', value: '142 人', icon: 'User', bg: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' },
-      { label: '本周课时', value: '8 节', icon: 'Timer', bg: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)' },
-      { label: '录入进度', value: '85%', icon: 'EditPen', bg: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)' }
+      { label: '授课班级', value: `${data.classUnitCount || 0} 个`, icon: 'Grid', bg: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' },
+      { label: '授课学生', value: `${data.studentCount || 0} 人`, icon: 'User', bg: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' },
+      { label: '本周课时', value: `${data.weeklyHours || 0} 节`, icon: 'Timer', bg: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)' },
+      { label: '录入进度', value: `${data.scoreProgress || 0}%`, icon: 'EditPen', bg: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)' }
     ]
   } else {
     return [
-      { label: '全校学生', value: '2,840', icon: 'User', bg: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' },
-      { label: '在职教师', value: '215', icon: 'Avatar', bg: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' },
-      { label: '开课总数', value: '452', icon: 'Reading', bg: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)' },
-      { label: '活跃学院', value: '12', icon: 'School', bg: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)' }
+      { label: '全校学生', value: data.studentCount?.toLocaleString() || '0', icon: 'User', bg: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' },
+      { label: '在职教师', value: data.teacherCount?.toLocaleString() || '0', icon: 'Avatar', bg: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' },
+      { label: '开课总数', value: data.courseCount?.toLocaleString() || '0', icon: 'Reading', bg: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)' },
+      { label: '活跃学院', value: data.collegeCount?.toLocaleString() || '0', icon: 'School', bg: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)' }
     ]
   }
 })
@@ -152,7 +168,11 @@ const filteredEntries = computed(() => {
     { name: '成绩录入', path: '/score', icon: 'EditPen', color: '#43e97b', roles: ['TEACHER'] },
     { name: '成绩查询', path: '/score', icon: 'DataLine', color: '#43e97b', roles: ['STUDENT', 'ADMIN'] },
     { name: '在线选课', path: '/selection', icon: 'DocumentChecked', color: '#fa709a', roles: ['STUDENT'] },
-    { name: '选课审核', path: '/selection', icon: 'List', color: '#fa709a', roles: ['ADMIN'] }
+    { name: '选课审核', path: '/selection', icon: 'List', color: '#fa709a', roles: ['ADMIN'] },
+    { name: '我的请假', path: '/leave', icon: 'Calendar', color: '#E6A23C', roles: ['STUDENT', 'TEACHER'] },
+    { name: '请假审批', path: '/leave-review', icon: 'Finished', color: '#E6A23C', roles: ['ADMIN'] },
+    { name: '我的课表', path: '/schedule', icon: 'Grid', color: '#00CED1', roles: ['STUDENT', 'TEACHER'] },
+    { name: '课表管理', path: '/schedule-admin', icon: 'SetUp', color: '#00CED1', roles: ['ADMIN'] }
   ]
   return allEntries.filter(e => e.roles.includes(role.value))
 })
@@ -165,24 +185,124 @@ const roleTag = computed(() => {
 
 <style lang="scss" scoped>
 .dashboard {
-  padding: 20px;
-  background-color: #f8f9fa;
-  .stat-cards { margin-bottom: 25px; }
-  .stat-card {
-    padding: 25px; border-radius: 12px; color: #fff; display: flex; align-items: center; gap: 20px;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08); transition: transform 0.3s;
-    &:hover { transform: translateY(-5px); }
-    .stat-icon { background: rgba(255, 255, 255, 0.25); padding: 12px; border-radius: 10px; }
-    .stat-info { .stat-value { font-size: 28px; font-weight: 800; } .stat-label { font-size: 14px; opacity: 0.9; } }
+  /* Inherits glass variables if needed, though layout handles main bg */
+  
+  .stat-cards { 
+    margin-bottom: 24px; 
   }
+  
+  .stat-card {
+    padding: 32px; /* Enlarge padding */
+    min-height: 140px; /* Force minimum height */
+    border-radius: 20px; 
+    color: #fff; 
+    display: flex; 
+    align-items: center; 
+    justify-content: flex-start; /* Ensure content starts from left */
+    gap: 24px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1); 
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    position: relative; /* Needed for absolute pseudo */
+    z-index: 1; /* Ensure content is above glow */
+    
+    /* Glow effect using pseudo-element */
+    &::before {
+      content: '';
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      bottom: -10px; /* Push glow down */
+      background: inherit; /* Inherit the exact gradient from the parent! */
+      filter: blur(20px);
+      opacity: 0.4;
+      z-index: -1;
+      transition: all 0.3s ease;
+      border-radius: 20px;
+    }
+
+    &:hover { 
+      transform: translateY(-8px) scale(1.02); 
+      /* box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2); Remove black shadow in favor of colored glow */
+      
+      &::before {
+        opacity: 0.7; /* Stronger glow on hover */
+        filter: blur(25px);
+        bottom: -15px; /* Extend glow further down */
+      }
+    }
+    
+    .stat-icon { 
+      background: rgba(255, 255, 255, 0.2); 
+      padding: 18px; /* Larger icon area */
+      border-radius: 16px;
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      
+      /* Target internal icon size if generic component doesn't scale effortlessly, 
+         but el-icon size prop usually handles it. 
+         We can scale the container slightly too. */
+       min-width: 64px;
+       min-height: 64px;
+    }
+    
+    .stat-info { 
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      
+      .stat-value { 
+        font-size: 40px; /* Larger font */
+        font-weight: 800; 
+        line-height: 1.1;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        letter-spacing: -0.5px;
+      } 
+      .stat-label { 
+        font-size: 16px; 
+        opacity: 0.9; 
+        margin-top: 6px;
+        letter-spacing: 0.5px;
+        font-weight: 500;
+      } 
+    }
+  }
+
   .quick-entry {
-    border-radius: 12px;
-    .card-header { display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
+    /* Using global el-card override but adding specific padding */
+    .el-card__body { padding: 30px; }
+    
+    .card-header { 
+      display: flex; 
+      justify-content: space-between; 
+      align-items: center; 
+      font-weight: 700; 
+      font-size: 18px;
+    }
+    
     .entry-item {
-      display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px 10px; cursor: pointer;
-      border-radius: 10px; transition: all 0.3s;
-      &:hover { background: #f0f7ff; transform: scale(1.05); }
-      span { font-size: 14px; color: #555; font-weight: 500; }
+      display: flex; 
+      flex-direction: column; 
+      align-items: center; 
+      gap: 16px; 
+      padding: 24px 12px; 
+      cursor: pointer;
+      border-radius: 12px; 
+      transition: all 0.3s;
+      
+      &:hover { 
+        background: rgba(236, 245, 255, 0.6); 
+        transform: translateY(-5px); 
+      }
+      
+      span { 
+        font-size: 15px; 
+        color: var(--text-secondary, #555); 
+        font-weight: 500; 
+      }
     }
   }
 }

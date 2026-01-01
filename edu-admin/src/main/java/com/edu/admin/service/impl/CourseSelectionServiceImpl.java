@@ -81,7 +81,7 @@ public class CourseSelectionServiceImpl implements CourseSelectionService {
         // 教师筛选
         if (StringUtils.hasText(teacherId)) {
             LambdaQueryWrapper<ClassUnit> unitWrapper = new LambdaQueryWrapper<>();
-            unitWrapper.eq(ClassUnit::getTeacherId, teacherId);
+            unitWrapper.inSql(ClassUnit::getCourseId, "SELECT course_id FROM teacher_course WHERE teacher_id = '" + teacherId + "'");
             List<Long> unitIds = classUnitMapper.selectList(unitWrapper).stream()
                     .map(ClassUnit::getUnitId)
                     .collect(Collectors.toList());

@@ -212,19 +212,17 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.page-container {
-  background: #fff;
-  padding: 20px;
-  border-radius: 8px;
-}
+/* Inheriting global page-container from index.scss */
+
 .search-bar {
-  margin-bottom: 20px;
+  margin-bottom: 24px;
   display: flex;
   gap: 12px;
   flex-wrap: wrap;
 }
+
 .pagination-container {
-  margin-top: 20px;
+  margin-top: 24px;
   display: flex;
   justify-content: flex-end;
 }

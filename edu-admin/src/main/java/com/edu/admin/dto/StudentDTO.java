@@ -28,5 +28,7 @@ public class StudentDTO {
 
     private LocalDate graduationDate;
 
+    private java.util.List<String> courseIds;
+
     private Integer status;
 }

@@ -31,4 +31,6 @@ public interface ScoreService {
     void delete(Long id);
 
     Map<String, Object> getStudentStatistics(String stuId);
+
+    List<Map<String, Object>> getTeacherCourseStatus(String semesterId);
 }

@@ -20,7 +20,16 @@ public class ClassUnitController {
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size,
             String courseId, String teacherId, String semesterId) {
+        // 自动注入当前教师ID
+        if (com.edu.admin.common.util.SecurityUtil.isTeacher()) {
+            teacherId = com.edu.admin.common.util.SecurityUtil.getCurrentUsername();
+        }
         return Result.success(classUnitService.getPage(page, size, courseId, teacherId, semesterId));
+    }
+
+    @GetMapping("/list")
+    public Result<java.util.List<ClassUnitVO>> getList(String semesterId) {
+        return Result.success(classUnitService.getList(semesterId));
     }
 
     @GetMapping("/{id}")

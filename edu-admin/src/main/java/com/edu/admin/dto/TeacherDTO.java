@@ -26,5 +26,5 @@ public class TeacherDTO {
 
     private String office;
 
-    private String researchArea;
+    private String teachCourse;
 }

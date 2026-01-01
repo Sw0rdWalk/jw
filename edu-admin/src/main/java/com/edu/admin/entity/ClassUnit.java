@@ -14,6 +14,7 @@ public class ClassUnit {
     private String courseId;
     private String teacherId;
     private String semesterId;
+    private String classId;
     private String className;
     private Integer capacity;
     private Integer selectedCount;

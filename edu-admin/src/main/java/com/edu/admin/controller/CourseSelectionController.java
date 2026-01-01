@@ -26,6 +26,10 @@ public class CourseSelectionController {
             String teacherId,  // 新增：教师ID筛选
             Long unitId, 
             String semesterId) {
+        // 自动注入教师ID
+        if (com.edu.admin.common.util.SecurityUtil.isTeacher()) {
+            teacherId = com.edu.admin.common.util.SecurityUtil.getCurrentUsername();
+        }
         return Result.success(selectionService.getPage(page, size, stuId, stuKeyword, courseKeyword, teacherId, unitId, semesterId));
     }
 

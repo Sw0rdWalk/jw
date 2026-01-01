@@ -4,10 +4,12 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.edu.admin.common.util.SecurityUtil;
 import com.edu.admin.dto.UpdatePasswordDTO;
 import com.edu.admin.dto.UpdateProfileDTO;
+import com.edu.admin.entity.College;
+import com.edu.admin.entity.Major;
+import com.edu.admin.entity.ClassInfo;
 import com.edu.admin.entity.Student;
 import com.edu.admin.entity.Teacher;
-import com.edu.admin.mapper.StudentMapper;
-import com.edu.admin.mapper.TeacherMapper;
+import com.edu.admin.mapper.*;
 import com.edu.admin.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -22,7 +24,10 @@ public class UserServiceImpl implements UserService {
 
     private final StudentMapper studentMapper;
     private final TeacherMapper teacherMapper;
-    private final com.edu.admin.mapper.SysUserMapper sysUserMapper;
+    private final SysUserMapper sysUserMapper;
+    private final ClassInfoMapper classInfoMapper;
+    private final CollegeMapper collegeMapper;
+    private final MajorMapper majorMapper;
     private final PasswordEncoder passwordEncoder;
 
     @Override
@@ -38,9 +43,29 @@ public class UserServiceImpl implements UserService {
                 info.put("phone", student.getPhone());
                 info.put("email", student.getEmail());
                 info.put("role", role);
-                // 补充性别等信息
                 info.put("gender", student.getGender());
-                info.put("className", student.getClassId()); // 暂时先放ID，如果需要名称要联查
+                info.put("birthDate", student.getBirthDate());
+                info.put("enrollmentDate", student.getEnrollmentDate());
+                info.put("address", student.getAddress());
+                
+                // 关联信息
+                if (student.getClassId() != null) {
+                    ClassInfo ci = classInfoMapper.selectById(student.getClassId());
+                    if (ci != null) {
+                        info.put("classId", ci.getClassId());
+                        info.put("className", ci.getClassName());
+                        
+                        Major major = majorMapper.selectById(ci.getMajorId());
+                        if (major != null) {
+                            info.put("majorName", major.getMajorName());
+                            
+                            College college = collegeMapper.selectById(major.getCollegeId());
+                            if (college != null) {
+                                info.put("collegeName", college.getCollegeName());
+                            }
+                        }
+                    }
+                }
             }
         } else if ("TEACHER".equals(role)) {
             Teacher teacher = teacherMapper.selectById(username);
@@ -50,6 +75,30 @@ public class UserServiceImpl implements UserService {
                 info.put("phone", teacher.getPhone());
                 info.put("email", teacher.getEmail());
                 info.put("role", role);
+                info.put("gender", teacher.getGender());
+                info.put("birthDate", teacher.getBirthDate());
+                info.put("title", teacher.getTitle());
+                info.put("education", teacher.getEducation());
+                info.put("office", teacher.getOffice());
+                info.put("teachCourse", teacher.getTeachCourse());
+                
+                if (teacher.getCollegeId() != null) {
+                    College college = collegeMapper.selectById(teacher.getCollegeId());
+                    if (college != null) {
+                        info.put("collegeName", college.getCollegeName());
+                    }
+                }
+            }
+        } else {
+            // ADMIN 或者其他辅助角色从 SysUser 表拿基础信息
+            com.edu.admin.entity.SysUser user = sysUserMapper.selectOne(
+                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<com.edu.admin.entity.SysUser>()
+                    .eq(com.edu.admin.entity.SysUser::getUsername, username)
+            );
+            if (user != null) {
+                info.put("username", user.getUsername());
+                info.put("realName", user.getRealName());
+                info.put("role", user.getRole());
             }
         }
         

@@ -16,4 +16,6 @@ public interface TeacherService {
     void updateTeacher(TeacherDTO teacherDTO);
 
     void deleteTeacher(String teacherId);
+
+    java.util.List<TeacherVO> getList(String collegeId, String courseId);
 }

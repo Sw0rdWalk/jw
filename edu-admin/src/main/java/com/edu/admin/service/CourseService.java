@@ -8,7 +8,7 @@ import java.util.List;
 
 public interface CourseService {
 
-    IPage<CourseVO> getPage(int page, int size, String name, String type, String collegeId);
+    IPage<CourseVO> getPage(int page, int size, String name, String type, String collegeId, String teacherId);
 
     List<CourseVO> getAllCourses(String collegeId);
 

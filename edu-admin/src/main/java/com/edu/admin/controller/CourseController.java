@@ -26,11 +26,21 @@ public class CourseController {
             @RequestParam(defaultValue = "10") int size,
             String name, String type, String collegeId,
             @RequestParam(required = false) String keyword) {
+        
+        // 获取当前用户角色和ID
+        String currentRole = com.edu.admin.common.util.SecurityUtil.getCurrentUserRole();
+        String currentUsername = com.edu.admin.common.util.SecurityUtil.getCurrentUsername();
+        String teacherId = null;
+        
+        if ("TEACHER".equals(currentRole) && currentUsername != null) {
+            teacherId = currentUsername; // 教师的username即工号
+        }
+        
         // 如果传递了keyword，将其作为name进行模糊查询
         if (name == null && keyword != null) {
             name = keyword;
         }
-        return Result.success(courseService.getPage(page, size, name, type, collegeId));
+        return Result.success(courseService.getPage(page, size, name, type, collegeId, teacherId));
     }
 
     @GetMapping("/list")

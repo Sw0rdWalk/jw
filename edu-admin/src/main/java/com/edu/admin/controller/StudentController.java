@@ -18,6 +18,11 @@ public class StudentController {
 
     @GetMapping("/page")
     public Result<IPage<StudentVO>> getStudentPage(StudentQueryDTO queryDTO) {
+        String currentRole = com.edu.admin.common.util.SecurityUtil.getCurrentUserRole();
+        String currentUsername = com.edu.admin.common.util.SecurityUtil.getCurrentUsername();
+        if ("TEACHER".equals(currentRole) && currentUsername != null) {
+            queryDTO.setTeacherId(currentUsername);
+        }
         return Result.success(studentService.getStudentPage(queryDTO));
     }
 

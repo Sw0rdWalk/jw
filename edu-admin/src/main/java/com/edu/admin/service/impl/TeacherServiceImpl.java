@@ -130,4 +130,25 @@ public class TeacherServiceImpl implements TeacherService {
             sysUserMapper.deleteById(teacher.getUserId());
         }
     }
+
+    @Override
+    public java.util.List<TeacherVO> getList(String collegeId, String courseId) {
+        LambdaQueryWrapper<Teacher> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(StringUtils.hasText(collegeId), Teacher::getCollegeId, collegeId);
+        if (StringUtils.hasText(courseId)) {
+            wrapper.inSql(Teacher::getTeacherId, "select teacher_id from teacher_course where course_id = '" + courseId + "'");
+        }
+        wrapper.orderByAsc(Teacher::getTeacherId);
+        return teacherMapper.selectList(wrapper).stream().map(teacher -> {
+            TeacherVO vo = new TeacherVO();
+            BeanUtils.copyProperties(teacher, vo);
+            if (StringUtils.hasText(teacher.getCollegeId())) {
+                College college = collegeMapper.selectById(teacher.getCollegeId());
+                if (college != null) {
+                    vo.setCollegeName(college.getCollegeName());
+                }
+            }
+            return vo;
+        }).collect(java.util.stream.Collectors.toList());
+    }
 }

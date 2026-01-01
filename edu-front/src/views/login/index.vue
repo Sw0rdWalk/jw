@@ -100,78 +100,131 @@ const handleLogin = async () => {
   justify-content: center;
   position: relative;
   overflow: hidden;
+  /* Lighter, fresher gradient: Soft Lavender to Sky Blue */
+  background: linear-gradient(120deg, #e0c3fc 0%, #8ec5fc 100%);
 }
 
-.login-bg {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  z-index: -1;
-}
-
-.login-bg::before {
+/* ... decorative background elements remain ... */
+.login-container::before {
+  /* ... same content ... */
   content: '';
   position: absolute;
-  top: -50%;
-  left: -50%;
-  width: 200%;
-  height: 200%;
-  background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 60%);
-  animation: rotate 30s linear infinite;
+  top: -100px;
+  right: -100px;
+  width: 400px;
+  height: 400px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.8), rgba(255,255,255,0)); /* Whitened for light bg */
+  border-radius: 50%;
+  filter: blur(60px);
+  animation: float 10s infinite ease-in-out;
 }
 
-@keyframes rotate {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+.login-container::after {
+  /* ... same content ... */
+  content: '';
+  position: absolute;
+  bottom: -100px;
+  left: -100px;
+  width: 300px;
+  height: 300px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.8), rgba(255,255,255,0)); /* Whitened for light bg */
+  border-radius: 50%;
+  filter: blur(50px);
+  animation: float 8s infinite ease-in-out reverse;
 }
+
+/* Float animation remains the same, assuming it's correctly closed in original */
 
 .login-card {
   width: 420px;
   padding: 40px;
-  background: rgba(255, 255, 255, 0.95);
-  border-radius: 16px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-  backdrop-filter: blur(10px);
+  background: rgba(255, 255, 255, 0.75); /* Slightly more opaque for readability on light bg */
+  backdrop-filter: blur(25px);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 24px;
+  box-shadow: 0 20px 40px rgba(31, 38, 135, 0.1); /* Softer shadow */
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  
+  /* Entrance Animation */
+  animation: fadeInUp 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .login-header {
   text-align: center;
-  margin-bottom: 30px;
+  margin-bottom: 40px;
 
   h2 {
-    margin: 15px 0 5px;
-    color: #333;
-    font-size: 26px;
+    margin: 15px 0 8px;
+    color: #2c3e50;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 1px;
   }
 
   p {
-    color: #999;
-    font-size: 13px;
+    color: #606266;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
   }
 }
 
 .login-form {
   .el-input {
-    --el-input-bg-color: #f5f7fa;
+    --el-input-bg-color: rgba(255, 255, 255, 0.8);
+    --el-input-border-color: transparent;
+    --el-input-hover-border-color: rgba(64, 158, 255, 0.5);
+    --el-input-focus-border-color: #409eff;
+    
+    :deep(.el-input__wrapper) {
+      box-shadow: none;
+      background-color: rgba(255, 255, 255, 0.8);
+      border-radius: 12px;
+      padding: 10px 15px;
+      margin-bottom: 20px;
+      transition: all 0.3s;
+      
+      &.is-focus, &:hover {
+        background-color: #ffffff;
+        box-shadow: 0 4px 12px rgba(64, 158, 255, 0.15);
+      }
+    }
   }
 }
 
 .login-btn {
   width: 100%;
-  height: 45px;
+  height: 50px;
   font-size: 16px;
-  border-radius: 8px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  font-weight: 600;
+  letter-spacing: 1px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
   border: none;
-  transition: transform 0.3s, box-shadow 0.3s;
-}
-
-.login-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+  transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  margin-top: 10px;
+  
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 20px rgba(118, 75, 162, 0.3);
+  }
+  
+  &:active {
+    transform: translateY(-1px);
+  }
 }
 
 .login-footer {

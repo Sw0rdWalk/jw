@@ -43,7 +43,34 @@ public class StudentServiceImpl implements StudentService {
             wrapper.like(StringUtils.hasText(queryDTO.getStuName()), Student::getStuName, queryDTO.getStuName());
         }
         wrapper.eq(StringUtils.hasText(queryDTO.getClassId()), Student::getClassId, queryDTO.getClassId());
+        
+        // 过滤课程
+        if (StringUtils.hasText(queryDTO.getCourseId())) {
+            wrapper.inSql(Student::getStuId, "SELECT cs.stu_id FROM course_selection cs " +
+                    "JOIN class_unit cu ON cs.unit_id = cu.unit_id " +
+                    "WHERE cu.course_id = '" + queryDTO.getCourseId() + "' AND cs.status = 1");
+        }
+        
+        // 过滤学院
+        if (StringUtils.hasText(queryDTO.getCollegeId())) {
+            wrapper.inSql(Student::getClassId, "SELECT class_id FROM class_info ci JOIN major m ON ci.major_id = m.major_id WHERE m.college_id = '" + queryDTO.getCollegeId() + "'");
+        }
+
         wrapper.eq(queryDTO.getStatus() != null, Student::getStatus, queryDTO.getStatus());
+        
+        // 限制只能查询自己课程的学生
+        if (StringUtils.hasText(queryDTO.getTeacherId())) {
+            // 通过 teacher_course 和 class_unit (teacher_id) 和 course_selection 关联查询
+            // 逻辑：查找选修了该教师教授课程的学生
+            // 方式1：仅仅查该教师主讲的教学班的学生
+            // SELECT cs.stu_id FROM course_selection cs JOIN class_unit cu ON cs.unit_id = cu.unit_id WHERE cu.teacher_id = '...' 
+            // 方式2：或者查该教师在 teacher_course 里的课
+            // 这里更合理的应该是查该教师 teaching assignments 的学生
+            wrapper.inSql(Student::getStuId, "SELECT cs.stu_id FROM course_selection cs " +
+                    "JOIN class_unit cu ON cs.unit_id = cu.unit_id " +
+                    "WHERE cu.teacher_id = '" + queryDTO.getTeacherId() + "' AND cs.status = 1");
+        }
+
         wrapper.orderByAsc(Student::getStuId);
 
         IPage<Student> studentPage = studentMapper.selectPage(page, wrapper);
@@ -57,6 +84,9 @@ public class StudentServiceImpl implements StudentService {
                     vo.setClassName(classInfo.getClassName());
                 }
             }
+            // 查询已修课程
+            vo.setCourseNames(studentMapper.selectCourseNamesByStudentId(student.getStuId()));
+            vo.setCourseIds(studentMapper.selectCourseIdsByStudentId(student.getStuId()));
             return vo;
         });
     }
@@ -75,6 +105,9 @@ public class StudentServiceImpl implements StudentService {
                 vo.setClassName(classInfo.getClassName());
             }
         }
+        // 查询已修课程
+        vo.setCourseNames(studentMapper.selectCourseNamesByStudentId(student.getStuId()));
+        vo.setCourseIds(studentMapper.selectCourseIdsByStudentId(student.getStuId()));
         return vo;
     }
 
@@ -103,6 +136,11 @@ public class StudentServiceImpl implements StudentService {
             student.setStatus(1);
         }
         studentMapper.insert(student);
+
+        // 如果有关联课程，插入关联记录
+        if (studentDTO.getCourseIds() != null && !studentDTO.getCourseIds().isEmpty()) {
+            studentMapper.insertStudentCourses(student.getStuId(), studentDTO.getCourseIds());
+        }
     }
 
     @Override
@@ -122,6 +160,12 @@ public class StudentServiceImpl implements StudentService {
         if (user != null) {
             user.setRealName(studentDTO.getStuName());
             sysUserMapper.updateById(user);
+        }
+
+        // 更新关联课程
+        studentMapper.deleteStudentCourses(studentDTO.getStuId());
+        if (studentDTO.getCourseIds() != null && !studentDTO.getCourseIds().isEmpty()) {
+            studentMapper.insertStudentCourses(studentDTO.getStuId(), studentDTO.getCourseIds());
         }
     }
 

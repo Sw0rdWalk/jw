@@ -4,11 +4,13 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.edu.admin.dto.ClassUnitDTO;
+import com.edu.admin.entity.ClassInfo;
 import com.edu.admin.entity.ClassUnit;
 import com.edu.admin.entity.Course;
 import com.edu.admin.entity.CourseSelection;
 import com.edu.admin.entity.Semester;
 import com.edu.admin.entity.Teacher;
+import com.edu.admin.mapper.ClassInfoMapper;
 import com.edu.admin.mapper.ClassUnitMapper;
 import com.edu.admin.mapper.CourseMapper;
 import com.edu.admin.mapper.CourseSelectionMapper;
@@ -39,12 +41,23 @@ public class ClassUnitServiceImpl implements ClassUnitService {
         Page<ClassUnit> pageObj = new Page<>(page, size);
         LambdaQueryWrapper<ClassUnit> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(StringUtils.hasText(courseId), ClassUnit::getCourseId, courseId);
-        wrapper.eq(StringUtils.hasText(teacherId), ClassUnit::getTeacherId, teacherId);
+        if (StringUtils.hasText(teacherId)) {
+            wrapper.inSql(ClassUnit::getCourseId, "select course_id from teacher_course where teacher_id = '" + teacherId + "'");
+        }
         wrapper.eq(StringUtils.hasText(semesterId), ClassUnit::getSemesterId, semesterId);
         wrapper.orderByDesc(ClassUnit::getCreateTime);
 
         IPage<ClassUnit> result = classUnitMapper.selectPage(pageObj, wrapper);
         return result.convert(this::toVO);
+    }
+
+    @Override
+    public List<ClassUnitVO> getList(String semesterId) {
+        LambdaQueryWrapper<ClassUnit> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(StringUtils.hasText(semesterId), ClassUnit::getSemesterId, semesterId);
+        wrapper.orderByDesc(ClassUnit::getCreateTime);
+        List<ClassUnit> list = classUnitMapper.selectList(wrapper);
+        return list.stream().map(this::toVO).collect(Collectors.toList());
     }
 
     @Override

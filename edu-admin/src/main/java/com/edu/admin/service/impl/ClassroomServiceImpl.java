@@ -41,6 +41,16 @@ public class ClassroomServiceImpl implements ClassroomService {
     }
 
     @Override
+    public java.util.List<ClassroomVO> getList() {
+        java.util.List<Classroom> list = classroomMapper.selectList(null);
+        return list.stream().map(classroom -> {
+            ClassroomVO vo = new ClassroomVO();
+            BeanUtils.copyProperties(classroom, vo);
+            return vo;
+        }).collect(java.util.stream.Collectors.toList());
+    }
+
+    @Override
     public ClassroomVO getById(String id) {
         Classroom classroom = classroomMapper.selectById(id);
         if (classroom == null) throw new RuntimeException("教室不存在");

@@ -12,6 +12,7 @@ public class ClassUnitVO {
     private String teacherName;
     private String semesterId;
     private String semesterName;
+    private String classId;
     private String className;
     private Integer capacity;
     private Integer selectedCount;

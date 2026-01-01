@@ -21,6 +21,13 @@ public class TeacherController {
         return Result.success(teacherService.getTeacherPage(queryDTO));
     }
 
+    @GetMapping("/list")
+    public Result<java.util.List<TeacherVO>> getTeacherList(
+            @RequestParam(required = false) String collegeId,
+            @RequestParam(required = false) String courseId) {
+        return Result.success(teacherService.getList(collegeId, courseId));
+    }
+
     @GetMapping("/{teacherId}")
     public Result<TeacherVO> getTeacherById(@PathVariable String teacherId) {
         return Result.success(teacherService.getTeacherById(teacherId));

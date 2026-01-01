@@ -36,6 +36,11 @@ public class ScoreController {
         return Result.success(scoreService.getTeacherPage(page, size, semesterId, courseKeyword));
     }
 
+    @GetMapping("/teacher/courses")
+    public Result<List<Map<String, Object>>> getTeacherCourses(String semesterId) {
+        return Result.success(scoreService.getTeacherCourseStatus(semesterId));
+    }
+
     @GetMapping("/my")
     public Result<IPage<ScoreVO>> getMyScore(
             @RequestParam(defaultValue = "1") int page,

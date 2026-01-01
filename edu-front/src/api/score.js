@@ -30,6 +30,14 @@ export function getTeacherScorePage(query) {
   })
 }
 
+export function getTeacherCourses(semesterId) {
+  return request({
+    url: '/score/teacher/courses',
+    method: 'get',
+    params: { semesterId }
+  })
+}
+
 // 补上学生查询
 export function getMyScorePage(query) {
   // 转换参数名：前端用page/size，后端用pageNum/pageSize

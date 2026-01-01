@@ -15,39 +15,74 @@
               <span>账号：{{ userStore.userInfo?.username }}</span>
             </div>
             <div class="bio-item">
-              <el-icon><Calendar /></el-icon>
-              <span>注册时间：2025-09-01</span>
+              <el-icon><Timer /></el-icon>
+              <span>登记时间：{{ userStore.userInfo?.enrollmentDate || '2025-09-01' }}</span>
             </div>
           </div>
         </el-card>
       </el-col>
 
       <el-col :span="16">
-        <el-card shadow="hover">
+        <!-- 详细档案展示 (只读) -->
+        <el-card shadow="hover" class="detail-card">
           <template #header>
-            <div class="card-title">基本资料修改</div>
+            <div class="card-title">档案详细信息</div>
+          </template>
+          
+          <!-- 学生档案 -->
+          <el-descriptions v-if="userStore.role === 'STUDENT'" :column="2" border>
+            <el-descriptions-item label="性别">
+              <el-tag size="small">{{ userStore.userInfo?.gender || '保密' }}</el-tag>
+            </el-descriptions-item>
+            <el-descriptions-item label="出生日期">{{ userStore.userInfo?.birthDate || '-' }}</el-descriptions-item>
+            <el-descriptions-item label="所属学院">{{ userStore.userInfo?.collegeName || '-' }}</el-descriptions-item>
+            <el-descriptions-item label="所在专业">{{ userStore.userInfo?.majorName || '-' }}</el-descriptions-item>
+            <el-descriptions-item label="行政班级">{{ userStore.userInfo?.className || '-' }}</el-descriptions-item>
+            <el-descriptions-item label="入学年份">{{ userStore.userInfo?.enrollmentDate?.substring(0, 4) || '-' }} 年</el-descriptions-item>
+            <el-descriptions-item label="家庭住址" :span="2">{{ userStore.userInfo?.address || '暂未录入' }}</el-descriptions-item>
+          </el-descriptions>
+
+          <!-- 教师档案 -->
+          <el-descriptions v-else-if="userStore.role === 'TEACHER'" :column="2" border>
+            <el-descriptions-item label="性别">
+              <el-tag size="small" type="success">{{ userStore.userInfo?.gender || '保密' }}</el-tag>
+            </el-descriptions-item>
+            <el-descriptions-item label="出生日期">{{ userStore.userInfo?.birthDate || '-' }}</el-descriptions-item>
+            <el-descriptions-item label="任职学院">{{ userStore.userInfo?.collegeName || '-' }}</el-descriptions-item>
+            <el-descriptions-item label="岗位职称">{{ userStore.userInfo?.title || '-' }}</el-descriptions-item>
+            <el-descriptions-item label="最高学历">{{ userStore.userInfo?.education || '-' }}</el-descriptions-item>
+            <el-descriptions-item label="办公地点">{{ userStore.userInfo?.office || '综合办公楼' }}</el-descriptions-item>
+            <el-descriptions-item label="主讲课程" :span="2">
+              <el-tag v-for="tag in (userStore.userInfo?.teachCourse?.split(',') || [])" :key="tag" class="mr-5">
+                {{ tag }}
+              </el-tag>
+            </el-descriptions-item>
+          </el-descriptions>
+
+          <div v-else class="empty-detail">
+            <el-empty description="当前角色无需详细档案" :image-size="60" />
+          </div>
+        </el-card>
+
+        <el-card shadow="hover" class="mt-20">
+          <template #header>
+            <div class="card-title">联系方式维护</div>
           </template>
           <el-form :model="profileForm" label-width="100px" class="profile-form">
             <el-row :gutter="20">
               <el-col :span="12">
-                <el-form-item label="真实姓名">
-                  <el-input v-model="profileForm.realName" disabled />
+                <el-form-item label="联系电话">
+                  <el-input v-model="profileForm.phone" placeholder="请输入您的手机号" prefix-icon="Phone" />
                 </el-form-item>
               </el-col>
               <el-col :span="12">
-                <el-form-item label="所属角色">
-                  <el-input :placeholder="roleBadge.text" disabled />
+                <el-form-item label="电子邮箱">
+                  <el-input v-model="profileForm.email" placeholder="请输入您的邮箱" prefix-icon="Message" />
                 </el-form-item>
               </el-col>
             </el-row>
-            <el-form-item label="联系电话">
-              <el-input v-model="profileForm.phone" placeholder="请输入您的手机号" />
-            </el-form-item>
-            <el-form-item label="电子邮箱">
-              <el-input v-model="profileForm.email" placeholder="请输入您的邮箱" />
-            </el-form-item>
             <el-form-item>
-              <el-button type="primary" @click="handleUpdateProfile">保存基本资料</el-button>
+              <el-button type="primary" @click="handleUpdateProfile">更新联系方式</el-button>
             </el-form-item>
           </el-form>
         </el-card>
@@ -80,7 +115,8 @@
 import { ref, computed, onMounted } from 'vue'
 import { useUserStore } from '@/stores/user'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { updateProfile, updatePassword } from '@/api/user'
+import { updateProfile, updatePassword, getCurrentUserInfo } from '@/api/user'
+import { Postcard, Timer, Phone, Message, Lock } from '@element-plus/icons-vue'
 
 const userStore = useUserStore()
 
@@ -106,11 +142,16 @@ const pwdForm = ref({
 })
 
 // 初始化加载
-onMounted(() => {
-  if (userStore.userInfo) {
-    profileForm.value.realName = userStore.userInfo.realName
-    profileForm.value.phone = userStore.userInfo.phone || ''
-    profileForm.value.email = userStore.userInfo.email || ''
+onMounted(async () => {
+  try {
+    const res = await getCurrentUserInfo()
+    if (res.data) {
+      userStore.setUserInfo(res.data)
+      profileForm.value.phone = res.data.phone || ''
+      profileForm.value.email = res.data.email || ''
+    }
+  } catch (e) {
+    console.error('获取详细资料失败', e)
   }
 })
 
@@ -185,8 +226,13 @@ const handleUpdatePassword = () => {
     }
   }
 
-  .card-title { font-weight: bold; font-size: 16px; }
+  .card-title { font-weight: bold; font-size: 16px; color: #409eff; }
   .mt-20 { margin-top: 20px; }
+  .detail-card {
+    :deep(.el-descriptions__label) { background: #f0f2f5; width: 120px; font-weight: bold; }
+  }
   .profile-form { padding-top: 10px; }
+  .mr-5 { margin-right: 5px; }
+  .empty-detail { padding: 40px 0; }
 }
 </style>
